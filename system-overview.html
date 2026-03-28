@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>移動支援 v2 — 電話音声AI受付システム</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --card: #141414;
+    --card-border: #2a2a2a;
+    --accent: #f59e0b;
+    --accent2: #3b82f6;
+    --accent3: #10b981;
+    --accent4: #ef4444;
+    --text: #e5e5e5;
+    --dim: #888;
+    --highlight: #1e293b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Helvetica Neue', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+    line-height: 1.7;
+    padding: 2rem;
+  }
+  h1 {
+    font-size: 2.2rem;
+    text-align: center;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--dim);
+    font-size: 1rem;
+    margin-bottom: 3rem;
+  }
+  .section {
+    max-width: 1100px;
+    margin: 0 auto 3rem;
+  }
+  .section-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 1.2rem;
+    padding-left: 0.8rem;
+    border-left: 4px solid var(--accent);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    margin-bottom: 1.5rem;
+  }
+  .card h3 {
+    color: var(--accent);
+    margin-bottom: 0.8rem;
+    font-size: 1.15rem;
+  }
+
+  /* Comparison table */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+  .compare-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+  .compare-card.old { border-top: 3px solid var(--dim); }
+  .compare-card.new { border-top: 3px solid var(--accent3); }
+  .compare-card h3 {
+    margin-bottom: 1rem;
+    font-size: 1.1rem;
+  }
+  .compare-card.old h3 { color: var(--dim); }
+  .compare-card.new h3 { color: var(--accent3); }
+  .compare-card ul {
+    list-style: none;
+    padding: 0;
+  }
+  .compare-card li {
+    padding: 0.4rem 0;
+    padding-left: 1.5rem;
+    position: relative;
+  }
+  .compare-card li::before {
+    position: absolute;
+    left: 0;
+  }
+  .compare-card.old li::before { content: '◻'; color: var(--dim); }
+  .compare-card.new li::before { content: '◼'; color: var(--accent3); }
+
+  /* Mermaid */
+  .mermaid-wrap {
+    background: #0d1117;
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+  }
+  .mermaid { text-align: center; }
+
+  /* Scenario */
+  .scenario {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    margin-bottom: 1.5rem;
+    font-family: 'Menlo', 'Monaco', monospace;
+    font-size: 0.9rem;
+    line-height: 2;
+  }
+  .scenario .robot { color: var(--accent2); }
+  .scenario .human { color: var(--accent3); }
+  .scenario .label {
+    display: inline-block;
+    width: 5rem;
+    font-weight: 700;
+  }
+
+  /* Phase timeline */
+  .timeline {
+    position: relative;
+    padding-left: 2rem;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 0.6rem;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--card-border);
+  }
+  .phase {
+    position: relative;
+    margin-bottom: 2rem;
+    padding-left: 1.5rem;
+  }
+  .phase::before {
+    content: '';
+    position: absolute;
+    left: -1.65rem;
+    top: 0.5rem;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: var(--bg);
+  }
+  .phase.active::before { background: var(--accent); }
+  .phase h4 {
+    color: var(--accent);
+    font-size: 1.05rem;
+    margin-bottom: 0.3rem;
+  }
+  .phase .duration {
+    color: var(--dim);
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+  }
+  .phase ul {
+    list-style: none;
+    padding: 0;
+  }
+  .phase li {
+    padding: 0.25rem 0;
+    padding-left: 1.2rem;
+    position: relative;
+  }
+  .phase li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+  }
+
+  /* Tech stack */
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+  }
+  .stack-item {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 1.2rem;
+    text-align: center;
+  }
+  .stack-item .icon {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+  }
+  .stack-item .name {
+    font-weight: 700;
+    color: var(--accent2);
+    margin-bottom: 0.3rem;
+  }
+  .stack-item .desc {
+    color: var(--dim);
+    font-size: 0.85rem;
+  }
+
+  /* Cost table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+  }
+  th, td {
+    padding: 0.7rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--card-border);
+  }
+  th {
+    color: var(--accent);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  td { font-size: 0.95rem; }
+  .cost-total {
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
+  /* Data flow labels */
+  .data-label {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin: 0 0.2rem;
+  }
+  .label-voice { background: #1e3a5f; color: #60a5fa; }
+  .label-api { background: #1a3c2a; color: #34d399; }
+  .label-data { background: #3b2a1a; color: #fbbf24; }
+  .label-notify { background: #3b1a2a; color: #f87171; }
+
+  footer {
+    text-align: center;
+    color: var(--dim);
+    font-size: 0.8rem;
+    margin-top: 4rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--card-border);
+  }
+</style>
+</head>
+<body>
+
+<h1>🚗 移動支援 v2 — 電話音声AI受付システム</h1>
+<p class="subtitle">学園前エリア高齢者移動支援 ｜ 設計概要書 ｜ 2026年3月</p>
+
+<!-- ━━━ Section 1: 現行 vs 新 ━━━ -->
+<div class="section">
+  <div class="section-title">1. 現行システム vs 新システム</div>
+  <div class="compare-grid">
+    <div class="compare-card old">
+      <h3>📋 現行 v1（温存・継続運用）</h3>
+      <ul>
+        <li>アカウント: gao94025@gmail.com</li>
+        <li>入力: Googleフォーム（手動）</li>
+        <li>処理: GAS（Apps Script）</li>
+        <li>記録: Googleスプレッドシート</li>
+        <li>配車: Googleカレンダー</li>
+        <li>通知: ドライバーへメール</li>
+        <li><strong>課題: 高齢者にフォーム入力が困難</strong></li>
+        <li><strong>課題: 電話番号・住所が未入力多数</strong></li>
+      </ul>
+    </div>
+    <div class="compare-card new">
+      <h3>📞 新 v2（これから構築）</h3>
+      <ul>
+        <li>アカウント: admgaia717@gmail.com</li>
+        <li>入力: <strong>電話するだけ</strong>（AI音声対話）</li>
+        <li>処理: FastAPI + LLM</li>
+        <li>記録: Googleスプレッドシート</li>
+        <li>配車: Googleカレンダー</li>
+        <li>通知: メール + SMS/LINE</li>
+        <li><strong>解決: 電話1本で予約完了</strong></li>
+        <li><strong>解決: 発信者番号で利用者自動特定</strong></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ━━━ Section 2: システム全体図 ━━━ -->
+<div class="section">
+  <div class="section-title">2. システム全体アーキテクチャ</div>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+flowchart TB
+    subgraph USER["👴 利用者"]
+        PHONE["📞 電話をかける<br>（050番号）"]
+    end
+
+    subgraph TWILIO["☁️ Twilio（電話回線）"]
+        RECV["着信受付<br>050-xxxx-xxxx"]
+        MEDIA["音声ストリーミング"]
+    end
+
+    subgraph SERVER["🖥️ 音声対話サーバー"]
+        STT["🎤 音声認識<br>Whisper / Google STT"]
+        LLM["🧠 AI対話エンジン<br>LLM（予約対話）"]
+        TTS["🔊 音声合成<br>ElevenLabs / gTTS"]
+        EXTRACT["📋 構造化データ抽出<br>名前・日時・場所"]
+    end
+
+    subgraph GOOGLE["📊 Google Workspace"]
+        SHEETS["📝 スプレッドシート<br>予約台帳"]
+        CAL["📅 カレンダー<br>配車スケジュール"]
+    end
+
+    subgraph NOTIFY["📨 通知"]
+        EMAIL["✉️ メール通知"]
+        SMS["📱 SMS通知"]
+    end
+
+    PHONE -->|"電話発信"| RECV
+    RECV -->|"WebSocket"| MEDIA
+    MEDIA -->|"音声データ"| STT
+    STT -->|"テキスト"| LLM
+    LLM -->|"応答テキスト"| TTS
+    TTS -->|"音声応答"| MEDIA
+    LLM -->|"予約確定"| EXTRACT
+    EXTRACT -->|"API書き込み"| SHEETS
+    EXTRACT -->|"予定作成"| CAL
+    EXTRACT -->|"通知送信"| EMAIL
+    EXTRACT -->|"通知送信"| SMS
+
+    style USER fill:#1a1a2e,stroke:#f59e0b,color:#fff
+    style TWILIO fill:#1a1a2e,stroke:#3b82f6,color:#fff
+    style SERVER fill:#1a1a2e,stroke:#10b981,color:#fff
+    style GOOGLE fill:#1a1a2e,stroke:#f59e0b,color:#fff
+    style NOTIFY fill:#1a1a2e,stroke:#ef4444,color:#fff
+    </pre>
+  </div>
+
+  <div class="card">
+    <h3>データフローの4つのレイヤー</h3>
+    <p>
+      <span class="data-label label-voice">VOICE</span> 電話音声の入出力（Twilio ↔ サーバー）<br>
+      <span class="data-label label-api">API</span> 音声→テキスト→AI→テキスト→音声の変換チェーン<br>
+      <span class="data-label label-data">DATA</span> 構造化された予約データのGoogle Workspace書き込み<br>
+      <span class="data-label label-notify">NOTIFY</span> ドライバー・管理者への通知配信
+    </p>
+  </div>
+</div>
+
+<!-- ━━━ Section 3: 対話フロー ━━━ -->
+<div class="section">
+  <div class="section-title">3. 電話対話フロー</div>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+stateDiagram-v2
+    [*] --> 着信: 電話着信
+    着信 --> 発信者特定: 発信者番号照合
+    発信者特定 --> 既存利用者: 番号一致
+    発信者特定 --> 新規利用者: 番号不一致
+    
+    新規利用者 --> 名前確認: "お名前をお願いします"
+    名前確認 --> 用件確認
+    既存利用者 --> 用件確認: "○○様、ご予約ですか？"
+    
+    用件確認 --> 新規予約: "予約"
+    用件確認 --> 変更: "変更"
+    用件確認 --> キャンセル: "キャンセル"
+    
+    新規予約 --> 日時確認: "何日の何時ですか"
+    日時確認 --> 出発地確認: "出発地はどちらですか"
+    出発地確認 --> 目的地確認: "行き先はどちらですか"
+    目的地確認 --> 最終確認: 内容読み上げ
+    
+    変更 --> 受付番号確認: "受付番号 or 日時は"
+    受付番号確認 --> 変更内容: "何を変更しますか"
+    変更内容 --> 最終確認
+    
+    キャンセル --> 受付番号確認2: "受付番号 or 日時は"
+    受付番号確認2 --> 最終確認
+    
+    最終確認 --> 確定: "はい"
+    最終確認 --> 用件確認: "いいえ"（やり直し）
+    
+    確定 --> Google書き込み: Sheets + Calendar
+    Google書き込み --> 通知送信: ドライバーに通知
+    通知送信 --> 終話: "承りました"
+    終話 --> [*]
+    </pre>
+  </div>
+
+  <div class="scenario">
+    <div><span class="label robot">🤖 AI:</span> <span class="robot">「学園前移動支援でございます。ご予約、変更、キャンセル、どちらでしょうか」</span></div>
+    <div><span class="label human">👴 利用者:</span> <span class="human">「予約お願いします」</span></div>
+    <div><span class="label robot">🤖 AI:</span> <span class="robot">「お名前をお願いいたします」</span></div>
+    <div><span class="label human">👴 利用者:</span> <span class="human">「大石です」</span></div>
+    <div><span class="label robot">🤖 AI:</span> <span class="robot">「大石様ですね。何月何日のご利用でしょうか」</span></div>
+    <div><span class="label human">👴 利用者:</span> <span class="human">「来週の月曜日」</span></div>
+    <div><span class="label robot">🤖 AI:</span> <span class="robot">「3月30日月曜日ですね。何時出発でしょうか」</span></div>
+    <div><span class="label human">👴 利用者:</span> <span class="human">「9時10分」</span></div>
+    <div><span class="label robot">🤖 AI:</span> <span class="robot">「出発地はご自宅でよろしいですか」</span></div>
+    <div><span class="label human">👴 利用者:</span> <span class="human">「はい」</span></div>
+    <div><span class="label robot">🤖 AI:</span> <span class="robot">「行き先はどちらですか」</span></div>
+    <div><span class="label human">👴 利用者:</span> <span class="human">「あやめ池の駅まで」</span></div>
+    <div><span class="label robot">🤖 AI:</span> <span class="robot">「確認いたします。3月30日月曜日、9時10分、ご自宅からあやめ池駅。こちらでよろしいでしょうか」</span></div>
+    <div><span class="label human">👴 利用者:</span> <span class="human">「はい、お願いします」</span></div>
+    <div><span class="label robot">🤖 AI:</span> <span class="robot">「承りました。ドライバーに連絡いたします。ありがとうございました」</span></div>
+  </div>
+</div>
+
+<!-- ━━━ Section 4: 技術スタック ━━━ -->
+<div class="section">
+  <div class="section-title">4. 技術スタック</div>
+  <div class="stack-grid">
+    <div class="stack-item">
+      <div class="icon">📞</div>
+      <div class="name">Twilio</div>
+      <div class="desc">電話回線（050番号）<br>VoIP ↔ WebSocket<br>着信・発信・SMS</div>
+    </div>
+    <div class="stack-item">
+      <div class="icon">🎤</div>
+      <div class="name">Whisper / Google STT</div>
+      <div class="desc">音声→テキスト変換<br>日本語対応<br>リアルタイムストリーミング</div>
+    </div>
+    <div class="stack-item">
+      <div class="icon">🧠</div>
+      <div class="name">LLM（対話エンジン）</div>
+      <div class="desc">予約対話の理解・応答<br>「来週の月曜」→日付変換<br>Qwen / Claude / GPT</div>
+    </div>
+    <div class="stack-item">
+      <div class="icon">🔊</div>
+      <div class="name">TTS（音声合成）</div>
+      <div class="desc">テキスト→音声変換<br>自然な日本語読み上げ<br>ElevenLabs / gTTS</div>
+    </div>
+    <div class="stack-item">
+      <div class="icon">⚡</div>
+      <div class="name">FastAPI</div>
+      <div class="desc">Webhookサーバー<br>Twilio連携<br>非同期処理</div>
+    </div>
+    <div class="stack-item">
+      <div class="icon">📊</div>
+      <div class="name">Google Workspace</div>
+      <div class="desc">Sheets（予約台帳）<br>Calendar（配車表）<br>Gmail（通知）</div>
+    </div>
+    <div class="stack-item">
+      <div class="icon">🖥️</div>
+      <div class="name">サーバー候補</div>
+      <div class="desc">3号機 Mac mini M4（奈良常設）<br>or Alibaba Cloud<br>or Railway / Render</div>
+    </div>
+    <div class="stack-item">
+      <div class="icon">🔐</div>
+      <div class="name">gws CLI</div>
+      <div class="desc">Google API操作<br>OAuth2認証済み<br>Sheets/Calendar書き込み</div>
+    </div>
+  </div>
+</div>
+
+<!-- ━━━ Section 5: フェーズ計画 ━━━ -->
+<div class="section">
+  <div class="section-title">5. 段階的実装計画</div>
+  <div class="timeline">
+    <div class="phase active">
+      <h4>Phase 0 — 基盤準備</h4>
+      <div class="duration">1〜2日</div>
+      <ul>
+        <li>Twilioアカウント作成・050番号取得</li>
+        <li>admgaia717にスプレッドシート「移動支援v2」作成</li>
+        <li>admgaia717にカレンダー「移動支援v2」作成</li>
+        <li>Webhookサーバーの雛形構築</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <h4>Phase 1 — 固定シナリオ音声対話</h4>
+      <div class="duration">1〜2週間</div>
+      <ul>
+        <li>TwiMLで固定質問フローを実装</li>
+        <li>Twilio内蔵STT/TTSで基本動作確認</li>
+        <li>予約データをスプレッドシートに書き込み</li>
+        <li>カレンダーに予定自動作成</li>
+        <li>ドライバーにメール通知</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <h4>Phase 2 — AI自然対話</h4>
+      <div class="duration">2〜3週間</div>
+      <ul>
+        <li>LLMによる自然言語理解の導入</li>
+        <li>「来週の月曜」→ 2026/03/30 自動変換</li>
+        <li>聞き返し・確認・訂正の対話ループ</li>
+        <li>Whisperによる高精度STT切替</li>
+        <li>変更・キャンセル対応</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <h4>Phase 3 — 高度化・自動化</h4>
+      <div class="duration">1ヶ月〜</div>
+      <ul>
+        <li>発信者番号 → 利用者自動特定（名前確認不要に）</li>
+        <li>「いつもの病院」→ 過去履歴から目的地推定</li>
+        <li>定期便の一括登録対応</li>
+        <li>空き状況の自動回答</li>
+        <li>ドライバーへのSMS/LINE通知追加</li>
+        <li>管理ダッシュボード（Web UI）</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ━━━ Section 6: コスト見積 ━━━ -->
+<div class="section">
+  <div class="section-title">6. 月額コスト見積もり</div>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>項目</th>
+          <th>サービス</th>
+          <th>月額目安</th>
+          <th>備考</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>📞 電話番号</td>
+          <td>Twilio 050番号</td>
+          <td>¥550</td>
+          <td>番号維持費</td>
+        </tr>
+        <tr>
+          <td>📞 通話料</td>
+          <td>Twilio 着信</td>
+          <td>¥1,200〜</td>
+          <td>1日10件×3分×22日 ≒ 660分</td>
+        </tr>
+        <tr>
+          <td>🎤 音声認識</td>
+          <td>Whisper API / Google STT</td>
+          <td>¥500〜</td>
+          <td>660分の音声処理</td>
+        </tr>
+        <tr>
+          <td>🧠 AI対話</td>
+          <td>Alibaba Cloud / Groq</td>
+          <td>¥300〜</td>
+          <td>軽量モデル使用</td>
+        </tr>
+        <tr>
+          <td>🔊 音声合成</td>
+          <td>gTTS（無料）/ ElevenLabs</td>
+          <td>¥0〜1,000</td>
+          <td>gTTSなら無料</td>
+        </tr>
+        <tr>
+          <td>🖥️ サーバー</td>
+          <td>3号機 Mac mini（既設）</td>
+          <td>¥0</td>
+          <td>既存インフラ活用</td>
+        </tr>
+        <tr>
+          <td>📊 Google</td>
+          <td>Workspace（個人無料枠）</td>
+          <td>¥0</td>
+          <td>Sheets/Calendar/Gmail</td>
+        </tr>
+        <tr>
+          <td colspan="2" style="text-align:right"><strong>合計</strong></td>
+          <td class="cost-total">¥2,550〜3,550/月</td>
+          <td>ボランティア運営として現実的</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ━━━ Section 7: 役割分担 ━━━ -->
+<div class="section">
+  <div class="section-title">7. 役割分担</div>
+  <div class="compare-grid">
+    <div class="compare-card new" style="border-top-color: var(--accent);">
+      <h3 style="color: var(--accent);">👑 KT（主君）</h3>
+      <ul>
+        <li>Twilioアカウント作成・SMS認証</li>
+        <li>050番号購入の決済承認</li>
+        <li>OpenCodeでのコーディング協力</li>
+        <li>実機テスト（実際に電話をかけて検証）</li>
+        <li>利用者・ドライバーとの運用調整</li>
+        <li>対話シナリオの最終監修</li>
+      </ul>
+    </div>
+    <div class="compare-card new" style="border-top-color: var(--accent2);">
+      <h3 style="color: var(--accent2);">🎖️ オーベルシュタイン（監督）</h3>
+      <ul>
+        <li>全体設計・アーキテクチャ決定</li>
+        <li>タスク分解・進捗管理</li>
+        <li>Google Workspace連携（gws/gog）</li>
+        <li>Twilio Webhook設計</li>
+        <li>AI対話ロジック設計</li>
+        <li>品質管理・テスト設計</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ━━━ Section 8: ビジョン ━━━ -->
+<div class="section">
+  <div class="section-title">8. ビジョン — 日本のボランティア活動の金字塔へ</div>
+  <div class="card">
+    <h3>🏆 このプロジェクトが実現すること</h3>
+    <p style="margin-bottom: 1rem;">
+      高齢者が<strong>電話をかけるだけ</strong>で、AIが予約を受け付け、ドライバーに通知し、カレンダーに記録する。<br>
+      スマートフォンもパソコンも不要。昔ながらの「電話で予約」が、最新のAI技術で復活する。
+    </p>
+    <p style="margin-bottom: 1rem;">
+      <strong>技術の民主化</strong> — 企業が独占するAIを、地域のボランティア活動に投入する。<br>
+      <strong>菩薩道の実践</strong> — AGIは皆に平等に来るとは限らない。だからこそ、最も必要な人のもとへ先に届ける。
+    </p>
+    <p style="color: var(--accent);">
+      Hermes Agentが日本のボランティア現場で実稼働する、最初の事例となる。
+    </p>
+  </div>
+</div>
+
+<footer>
+  移動支援 v2 設計概要書 — 420jp/CLA ｜ 2026年3月 ｜ Powered by Hermes Agent
+</footer>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      primaryColor: '#1e293b',
+      primaryTextColor: '#e5e5e5',
+      primaryBorderColor: '#3b82f6',
+      lineColor: '#f59e0b',
+      secondaryColor: '#1a1a2e',
+      tertiaryColor: '#141414',
+      fontFamily: 'Helvetica Neue, Hiragino Sans, sans-serif'
+    },
+    flowchart: { curve: 'basis', padding: 20 },
+    stateDiagram: { fontSize: 14 }
+  });
+</script>
+</body>
+</html>
